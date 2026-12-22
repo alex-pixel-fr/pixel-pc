@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon compte Pixel — galerie, documents, tableur, présentations, appareils</title>
+<meta name="description" content="Connecte-toi à ton compte Pixel : galerie, calendrier, notes et messages en lecture, documents, tableur et présentations modifiables, appareils connectés gérables, le tout chiffré et déchiffré dans ton navigateur.">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <img class="logo" src="logo.png" alt="Logo Pixel Services">
+    <h1>Mon compte Pixel</h1>
+    <p class="sub">Ta galerie, ton calendrier, tes notes, tes messages
+    et tes favoris, au même endroit — tes documents, tableurs et
+    présentations modifiables ici, et tes appareils connectés
+    gérables dans l'onglet Appareils. Tout est chiffré et déchiffré
+    dans ton navigateur : ton mot de passe ne quitte jamais cette
+    page.</p>
+  </header>
+
+  <section id="loginCard" class="card login">
+    <h2>Se connecter</h2>
+    <form id="loginForm">
+      <label for="pseudo">Pseudo</label>
+      <input id="pseudo" type="text" autocomplete="username"
+             placeholder="@tonpseudo" autocapitalize="none"
+             autocorrect="off" spellcheck="false" required>
+      <label for="code">Mot de passe du compte Pixel</label>
+      <input id="code" type="password" autocomplete="current-password"
+             placeholder="Celui de Pixel Services" required>
+      <button id="loginBtn" type="submit" class="btn">
+        Se connecter</button>
+      <p id="loginError" class="error" hidden></p>
+      <p id="loginStatus" class="note" hidden></p>
+    </form>
+    <p class="note">Documents, Tableur et Présentations sont
+    modifiables ici et se synchronisent sur ton téléphone (en cas de
+    modification des deux côtés, la dernière enregistrée gagne).
+    L'onglet Appareils liste les appareils connectés à ton compte
+    et permet de les déconnecter. Les autres onglets sont en
+    lecture seule : leurs modifications se font dans les applis
+    sur ton téléphone, puis se synchronisent.</p>
+    <p class="note">Compte 100 % local sur ton téléphone ? Il n'existe
+    pas sur le serveur, donc pas accessible depuis le web. Active la
+    synchronisation dans Pixel Services si tu veux le retrouver ici.
+    Et sans compte, tout marche quand même sur ton téléphone.</p>
+  </section>
+
+  <section id="portal" hidden>
+    <div class="card profile">
+      <img id="avatar" class="avatar" alt="" hidden>
+      <div id="avatarLetter" class="avatar letter"></div>
+      <div class="profileText">
+        <div id="profileName" class="profileName"></div>
+        <div id="profilePseudo" class="note"></div>
+      </div>
+      <button id="logoutBtn" class="btn alt" type="button">
+        Se déconnecter</button>
+    </div>
+
+    <nav class="tabs" id="tabs">
+      <button type="button" data-tab="galerie" class="tab active">
+        Galerie</button>
+      <button type="button" data-tab="calendrier" class="tab">
+        Calendrier</button>
+      <button type="button" data-tab="contacts" class="tab">
+        Contacts</button>
+      <button type="button" data-tab="notes" class="tab">Notes</button>
+      <button type="button" data-tab="messages" class="tab">
+        Messages</button>
+      <button type="button" data-tab="documents" class="tab">
+        Documents</button>
+      <button type="button" data-tab="tableur" class="tab">
+        Tableur</button>
+      <button type="button" data-tab="presentations" class="tab">
+        Présentations</button>
+      <button type="button" data-tab="store" class="tab">
+        Favoris Store</button>
+      <button type="button" data-tab="appareils" class="tab">
+        Appareils</button>
+    </nav>
+
+    <div id="tab-galerie" class="panel"></div>
+    <div id="tab-calendrier" class="panel" hidden></div>
+    <div id="tab-contacts" class="panel" hidden></div>
+    <div id="tab-notes" class="panel" hidden></div>
+    <div id="tab-messages" class="panel" hidden></div>
+    <div id="tab-documents" class="panel" hidden></div>
+    <div id="tab-tableur" class="panel" hidden></div>
+    <div id="tab-presentations" class="panel" hidden></div>
+    <div id="tab-store" class="panel" hidden></div>
+    <div id="tab-appareils" class="panel" hidden></div>
+  </section>
+
+  <footer>
+    <p>Déconnecté de Google. Tes données restent chiffrées sur le
+    serveur de synchronisation ; cette page les déchiffre et les
+    rechiffre chez toi, avec ton mot de passe, qu'elle n'envoie ni
+    ne stocke nulle part.</p>
+    <p><a href="https://is.gd/pixel_services">Pixel Services</a> ·
+       <a href="https://is.gd/pixel_messages">Pixel Messages</a></p>
+  </footer>
+</div>
+
+<div id="lightbox" hidden>
+  <button id="lightboxClose" type="button" aria-label="Fermer">✕</button>
+  <img id="lightboxImg" alt="">
+  <div id="lightboxName"></div>
+</div>
+
+<script src="crypto.js"></script>
+<script src="office.js"></script>
+<script src="devices.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

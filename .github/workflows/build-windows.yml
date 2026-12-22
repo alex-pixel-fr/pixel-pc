@@ -1,0 +1,55 @@
+# Construit Mon Pixel pour Windows (installateur NSIS + version
+# portable) sur un runner Windows GitHub, et publie les deux .exe
+# en artifact "MonPixel-Windows" téléchargeable depuis l'onglet
+# Actions du dépôt. Aucune publication automatique, aucun secret.
+# Les pages du portail sont celles commitées dans app/portal/
+# (sync-portal.js les rafraîchit en local depuis
+# ../pixel-compte-site ; en CI ce dossier n'existe pas, le script
+# garde les copies commitées).
+name: Build Windows (Mon Pixel)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'main.js'
+      - 'preload.js'
+      - 'device-store.js'
+      - 'sync-portal.js'
+      - 'package.json'
+      - 'app/**'
+      - 'assets/**'
+      - '.github/workflows/build-windows.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Installer Electron et electron-builder
+        run: npm install --no-audit --no-fund
+
+      - name: Vérifier la syntaxe et les tests locaux
+        run: npm test
+
+      - name: Construire l'installateur et la version portable
+        run: npm run dist:win
+
+      - name: Publier les .exe en artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MonPixel-Windows
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 30

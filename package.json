@@ -1,0 +1,63 @@
+{
+  "name": "mon-pixel",
+  "productName": "Mon Pixel",
+  "version": "1.0.0",
+  "description": "Mon Pixel pour PC Windows : le portail du compte Pixel (galerie, documents, tableur, présentations, appareils) en application de bureau.",
+  "main": "main.js",
+  "author": "Alex",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "dist:win": "node sync-portal.js && electron-builder --win --x64 --publish never",
+    "pack": "node sync-portal.js && electron-builder --dir --publish never",
+    "start": "node sync-portal.js && electron .",
+    "sync": "node sync-portal.js",
+    "test": "node --check main.js && node --check preload.js && node --check device-store.js && node --check sync-portal.js && node --check app/portal/app.js && node --check app/portal/crypto.js && node --check app/portal/devices.js && node --check app/portal/office.js && node tests/test-device-store.js"
+  },
+  "devDependencies": {
+    "electron": "33.2.0",
+    "electron-builder": "24.13.3"
+  },
+  "build": {
+    "appId": "fr.alex.monpixel",
+    "productName": "Mon Pixel",
+    "publish": null,
+    "files": [
+      "main.js",
+      "preload.js",
+      "device-store.js",
+      "app/**",
+      "assets/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "icon": "assets/icon.png",
+      "target": [
+        {
+          "arch": [
+            "x64"
+          ],
+          "target": "nsis"
+        },
+        {
+          "arch": [
+            "x64"
+          ],
+          "target": "portable"
+        }
+      ]
+    },
+    "nsis": {
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "MonPixel-Setup-${version}.${ext}",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "oneClick": false,
+      "perMachine": false,
+      "shortcutName": "Mon Pixel"
+    },
+    "portable": {
+      "artifactName": "MonPixel-Portable-${version}.${ext}"
+    }
+  }
+}
