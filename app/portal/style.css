@@ -179,3 +179,4 @@ input,textarea.slideText{background:rgba(8,20,42,.55);border-color:rgba(150,185,
 .squareSub{font-size:13px;color:var(--muted);text-align:center}
 .backBtn{background:none;border:0;color:var(--blue);font-size:17px;font-weight:700;cursor:pointer;padding:8px 2px;font-family:inherit}
 @media (prefers-reduced-motion:reduce){#drawer{transition:none}}
+.batteryLine{font-weight:600;color:var(--text,#fff)}

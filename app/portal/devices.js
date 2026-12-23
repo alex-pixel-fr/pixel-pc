@@ -4,7 +4,11 @@
 // Espace isolé "appareils" (voir crypto.js), chiffré comme les
 // autres espaces. Format synchronisé :
 //   { v: 1, devices: [ { id, name, model, platform, firstSeen,
-//       lastSeen, revoked, revokedAt, updated } ] }
+//       lastSeen, revoked, revokedAt, updated, batteryLevel,
+//       batteryCharging, batteryAt } ] }
+// batteryLevel 0-100 (absent = inconnu), batteryAt = heure de
+// la mesure reçue : en ligne = mesure récente, hors ligne =
+// dernière batterie reçue affichée telle quelle.
 // Horodatages en millisecondes epoch. Les champs inconnus d'une
 // entrée sont conservés à la fusion/réécriture (compatibilité
 // avec les autres clients : Pixel Services, appli PC).
@@ -55,6 +59,16 @@
     d.revokedAt = num(raw.revokedAt);
     d.updated = num(raw.updated) ||
       Math.max(d.lastSeen, d.revokedAt, d.firstSeen);
+    var bl = Number(raw.batteryLevel);
+    if (isFinite(bl) && bl >= 0) {
+      d.batteryLevel = Math.min(100, Math.round(bl));
+      d.batteryCharging = raw.batteryCharging === true;
+      d.batteryAt = num(raw.batteryAt);
+    } else {
+      delete d.batteryLevel;
+      delete d.batteryCharging;
+      delete d.batteryAt;
+    }
     return d;
   }
 
@@ -113,6 +127,18 @@
     var firsts = [a.firstSeen, b.firstSeen].filter(function (t) {
       return t > 0;
     });
+    // Batterie : la mesure la plus récente gagne, même si
+    // l'autre entrée gagne pour le reste (dernière reçue).
+    var batt = (a.batteryAt || 0) >= (b.batteryAt || 0) ? a : b;
+    if (typeof batt.batteryLevel === 'number') {
+      out.batteryLevel = batt.batteryLevel;
+      out.batteryCharging = batt.batteryCharging === true;
+      out.batteryAt = batt.batteryAt || 0;
+    } else {
+      delete out.batteryLevel;
+      delete out.batteryCharging;
+      delete out.batteryAt;
+    }
     out.firstSeen = firsts.length ? Math.min.apply(null, firsts) : 0;
     out.lastSeen = Math.max(a.lastSeen, b.lastSeen);
     out.updated = Math.max(a.updated, b.updated);
@@ -206,6 +232,12 @@
     entry.name = str(info.name) || entry.name || '';
     entry.model = str(info.model) || entry.model || '';
     entry.platform = str(info.platform) || entry.platform || '';
+    var ibl = Number(info.batteryLevel);
+    if (isFinite(ibl) && ibl >= 0) {
+      entry.batteryLevel = Math.min(100, Math.round(ibl));
+      entry.batteryCharging = info.batteryCharging === true;
+      entry.batteryAt = now;
+    }
     entry.firstSeen = (existing && existing.firstSeen) || now;
     entry.lastSeen = now;
     entry.revoked = false;
@@ -215,6 +247,8 @@
       existing.name === entry.name &&
       existing.model === entry.model &&
       existing.platform === entry.platform &&
+      existing.batteryLevel === entry.batteryLevel &&
+      existing.batteryCharging === entry.batteryCharging &&
       now - existing.lastSeen >= 0 &&
       now - existing.lastSeen < FRESH_MS;
     if (fresh) {
@@ -229,6 +263,25 @@
              changed: true, entry: entry };
   }
 
+  var ONLINE_MS = 10 * 60 * 1000;
+  function isOnline(d, now) {
+    if (!d || d.revoked) return false;
+    var seen = Math.max(d.lastSeen || 0, d.batteryAt || 0);
+    return seen > 0 && now - seen < ONLINE_MS;
+  }
+  // Libellé batterie : actuelle si en ligne, sinon dernière
+  // reçue (la date est ajoutée par l'appelant, format local).
+  function batteryLabel(d, now) {
+    if (!d || typeof d.batteryLevel !== 'number') {
+      return '🔋 Batterie inconnue (pas encore transmise)';
+    }
+    var pct = d.batteryLevel + ' %' +
+      (d.batteryCharging ? ' · en charge ⚡' : '');
+    return isOnline(d, now)
+      ? '🟢 En ligne · 🔋 ' + pct
+      : '⚪ Hors ligne · 🔋 Dernière batterie reçue : ' + pct;
+  }
+
   var api = {
     normalizeDevice: normalizeDevice,
     parseRegistry: parseRegistry,
@@ -236,7 +289,9 @@
     mergeDevices: mergeDevices,
     findDevice: findDevice,
     revokeDevice: revokeDevice,
-    upsertDevice: upsertDevice
+    upsertDevice: upsertDevice,
+    isOnline: isOnline,
+    batteryLabel: batteryLabel
   };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;

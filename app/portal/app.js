@@ -321,7 +321,7 @@
     // Appli PC : enregistrer cet appareil dans le registre et
     // vérifier qu'il n'a pas été révoqué (déconnexion locale si
     // oui). Sur le web : rien, le navigateur ne s'enregistre pas.
-    if (pcDevice) registerPcDevice();
+    if (pcDevice) watchPcBattery(); registerPcDevice();
     refreshPasskeyUi();
     selectTab('galerie');
     return Promise.resolve();
@@ -379,10 +379,45 @@
   // de la révocation pendant que l'appli reste ouverte (toutes
   // les 5 minutes). Un échec réseau ne déconnecte jamais : seule
   // une révocation explicite lue dans le registre le fait.
+  // Batterie de ce PC (Electron/Chrome : navigator.getBattery,
+  // absent sur iPhone Safari) transmise avec l'enregistrement,
+  // puis à chaque changement de niveau et toutes les 5 min.
+  var pcBattery = null;
+  function pcDeviceInfo() {
+    var info = {};
+    Object.keys(pcDevice).forEach(function (k) {
+      info[k] = pcDevice[k];
+    });
+    if (pcBattery) {
+      info.batteryLevel = pcBattery.level;
+      info.batteryCharging = pcBattery.charging;
+    }
+    return info;
+  }
+  function watchPcBattery() {
+    if (!pcDevice || !navigator.getBattery) return;
+    navigator.getBattery().then(function (b) {
+      function read() {
+        pcBattery = {
+          level: Math.round(b.level * 100),
+          charging: b.charging === true
+        };
+      }
+      read();
+      registerPcDevice();
+      b.addEventListener('levelchange', function () {
+        read(); if (session) registerPcDevice();
+      });
+      b.addEventListener('chargingchange', function () {
+        read(); if (session) registerPcDevice();
+      });
+    }).catch(function () { /* batterie illisible : sans */ });
+  }
+
   function registerPcDevice() {
     var mine = session;
     writeRegistry(function (devices) {
-      return D.upsertDevice(devices, pcDevice, Date.now(),
+      return D.upsertDevice(devices, pcDeviceInfo(), Date.now(),
         pcRevokedAck);
     }).then(function (result) {
       if (session !== mine) return;
@@ -394,14 +429,18 @@
       // l'enregistrement : le rafraîchir pour y voir ce PC.
       if (loaded.appareils) renderDevices($('tab-appareils'));
       if (revokeTimer) clearInterval(revokeTimer);
-      revokeTimer = setInterval(checkPcRevocation, 5 * 60 * 1000);
+      revokeTimer = setInterval(function () {
+        checkPcRevocation(); registerPcDevice();
+      }, 5 * 60 * 1000);
     }).catch(function () {
       // Registre injoignable : la session continue, l'appareil
       // s'enregistrera à la prochaine connexion. On surveille
       // quand même la révocation.
       if (session !== mine) return;
       if (revokeTimer) clearInterval(revokeTimer);
-      revokeTimer = setInterval(checkPcRevocation, 5 * 60 * 1000);
+      revokeTimer = setInterval(function () {
+        checkPcRevocation(); registerPcDevice();
+      }, 5 * 60 * 1000);
     });
   }
 
@@ -427,7 +466,7 @@
     contacts: 'Contacts', notes: 'Notes', messages: 'Messages',
     documents: 'Documents', tableur: 'Tableur',
     presentations: 'Présentations', store: 'Favoris Store',
-    securite: 'Sécurité', appareils: 'Appareils' };
+    securite: 'Sécurité', appareils: 'Mes appareils' };
 
   function setDrawer(open) {
     $('drawer').classList.toggle('open', open);
@@ -486,7 +525,7 @@
     $('securiteCle').hidden = true;
     $('securiteAppareils').hidden = false;
     $('tab-appareils').hidden = false;
-    $('sectionTitle').textContent = 'Appareils';
+    $('sectionTitle').textContent = 'Mes appareils';
     if (!loaded.appareils) loadTab('appareils');
   });
   document.querySelectorAll('[data-back="securite"]')
@@ -921,6 +960,12 @@
       var sub = platformLabel(d.platform);
       if (d.model && d.model !== title) sub += ' · ' + d.model;
       main.appendChild(el('p', 'note', sub));
+      var battLine = D.batteryLabel(d, Date.now());
+      if (typeof d.batteryLevel === 'number' &&
+          !D.isOnline(d, Date.now()) && d.batteryAt) {
+        battLine += ' · ' + fmtDate(d.batteryAt);
+      }
+      main.appendChild(el('p', 'note batteryLine', battLine));
       main.appendChild(el('p', 'note',
         'Première activité : ' +
         (d.firstSeen ? fmtDate(d.firstSeen) : 'inconnue') +
