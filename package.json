@@ -1,8 +1,8 @@
 {
   "name": "mon-pixel",
   "productName": "Mon Pixel",
-  "version": "2.0.1",
-  "description": "Mon Pixel pour PC Windows : toutes tes données Pixel, fichiers modifiables et Pixel Messages complet.",
+  "version": "2.0.2",
+  "description": "Mon Pixel pour PC Windows : toutes tes donn\u00e9es Pixel, fichiers modifiables et Pixel Messages complet.",
   "main": "main.js",
   "author": "Alex",
   "license": "UNLICENSED",
