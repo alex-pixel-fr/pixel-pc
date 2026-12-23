@@ -1,0 +1,24 @@
+name: Bootstrap unzip PC
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extraire le zip PC le plus recent
+        run: |
+          ZIP=$(ls pixel-pc-*.zip | sort -V | tail -n 1)
+          echo "Zip: $ZIP"
+          mkdir -p /tmp/extract
+          unzip -o "$ZIP" -d /tmp/extract
+          SRC=/tmp/extract
+          if [ $(find /tmp/extract -mindepth 1 -maxdepth 1 -type d | wc -l) -eq 1 ] && [ $(find /tmp/extract -mindepth 1 -maxdepth 1 | wc -l) -eq 1 ]; then SRC=$(find /tmp/extract -mindepth 1 -maxdepth 1 -type d); fi
+          rsync -a --exclude '.github/workflows/' "$SRC"/ ./
+          rm -f pixel-pc-*.zip
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m "Mon Pixel PC 2.0.1 - extraction du zip" || echo 'Rien a committer'
+          git push
