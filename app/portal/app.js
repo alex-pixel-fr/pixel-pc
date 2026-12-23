@@ -9,8 +9,15 @@
 // Appareils : registre des appareils connectés (espace "appareils",
 // devices.js), déconnexion = révocation rechiffrée après relecture
 // et fusion par id.
-// Rien n'est stocké par le portail web (ni mot de passe, ni
-// données) : recharger la page déconnecte. Conséquence assumée :
+// Rien n'est stocké par le portail web lui-même, sauf si Alex
+// crée une clé d'accès : copie chiffrée des identifiants dans
+// ce navigateur, déverrouillable seulement par la passkey
+// (passkey.js). Recharger la page déconnecte. Le formulaire est
+// sémantique (autocomplete username/current-password) pour que
+// le navigateur puisse proposer, après une connexion réussie,
+// d'enregistrer pseudo + mot de passe dans SON gestionnaire
+// (Mots de passe sur iPhone) ; c'est alors le navigateur qui les
+// garde, jamais cette page. Conséquence assumée :
 // le navigateur courant ne s'enregistre PAS comme appareil (un id
 // de session éphémère créerait un doublon à chaque visite, et un
 // id persistant exigerait de stocker quelque chose). Seuls les
@@ -22,6 +29,11 @@
   'use strict';
   var C = window.PixelCompteCrypto;
   var D = window.PixelDevices;
+  var P = window.PixelPasskey;
+  // Identifiants de la session en cours, en mémoire seulement,
+  // pour créer la clé d'accès après connexion. Effacés à la
+  // déconnexion ; jamais envoyés ni stockés en clair.
+  var currentCredentials = null;
   var session = null;
   var loaded = {}; // onglet -> true une fois chargé
   var TABS = ['galerie', 'calendrier', 'contacts', 'notes',
@@ -34,6 +46,7 @@
   var pcRevokedAck = pcDevice
     ? Number(pcDevice.revokedAck) || 0 : 0;
   var revokeTimer = null;
+  var passwordClearTimer = null;
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) {
@@ -75,25 +88,168 @@
   }
 
   // ---------- connexion ----------
-  $('loginForm').addEventListener('submit', function (ev) {
-    ev.preventDefault();
+  // Après une connexion réussie, laisser le navigateur proposer
+  // l'enregistrement dans son gestionnaire de mots de passe :
+  //  - Credential Management API quand elle existe (Chrome…) :
+  //    PasswordCredential construit depuis le formulaire, stocké
+  //    seulement après succès ;
+  //  - sinon (Safari iPhone) : les heuristiques du navigateur
+  //    lisent le formulaire sémantique (username/current-password)
+  //    à la soumission puis au changement d'écran. On simule la
+  //    navigation d'une page classique par pushState (#compte)
+  //    et on ne vide le champ mot de passe qu'après un court
+  //    délai, le temps que Safari capture les identifiants —
+  //    l'effacer tout de suite empêchait la proposition.
+  function offerCredentialSave(credential) {
+    if (credential && navigator.credentials &&
+        navigator.credentials.store) {
+      try {
+        var p = navigator.credentials.store(credential);
+        if (p && p.catch) p.catch(function () { /* refusé */ });
+      } catch (e) { /* gestionnaire indisponible */ }
+    }
+    try {
+      if (window.history && history.pushState &&
+          location.hash !== '#compte') {
+        history.pushState({ pixelCompte: true }, '', '#compte');
+      }
+    } catch (e) { /* appli PC / contexte sans historique */ }
+    if (passwordClearTimer) clearTimeout(passwordClearTimer);
+    passwordClearTimer = setTimeout(function () {
+      passwordClearTimer = null;
+      var field = $('password');
+      if (field) field.value = '';
+    }, 2000);
+  }
+
+  function doLogin(pseudo, password, credential) {
     var btn = $('loginBtn'), err = $('loginError'),
         status = $('loginStatus');
+    if (btn.disabled) return Promise.resolve(false);
     err.hidden = true;
     status.hidden = false;
     status.textContent = 'Dérivation de la clé et connexion…';
     btn.disabled = true;
-    C.login($('pseudo').value, $('code').value).then(function (s) {
-      session = s;
-      $('code').value = '';
-      return showPortal();
-    }).catch(function (e) {
-      err.textContent = e && e.message ? e.message : String(e);
-      err.hidden = false;
-    }).then(function () {
+    return C.login(pseudo, password)
+      .then(function (s) {
+        session = s;
+        currentCredentials = { pseudo: s.pseudo,
+          password: password };
+        var shown = showPortal();
+        if (credential) offerCredentialSave(credential);
+        return shown.then(function () { return true; });
+      }).catch(function (e) {
+        // Échec : rien n'est proposé au gestionnaire, le mot de
+        // passe reste dans le champ pour corriger et réessayer.
+        err.textContent = e && e.message ? e.message : String(e);
+        err.hidden = false;
+        return false;
+      }).then(function (ok) {
+        status.hidden = true;
+        btn.disabled = false;
+        return ok;
+      });
+  }
+
+  $('loginForm').addEventListener('submit', function (ev) {
+    // Connexion 100 % locale : jamais de vraie soumission HTTP,
+    // le mot de passe ne part pas vers le serveur du site.
+    ev.preventDefault();
+    var form = ev.currentTarget || $('loginForm');
+    var credential = null;
+    try {
+      if (window.PasswordCredential && navigator.credentials &&
+          navigator.credentials.store) {
+        credential = new PasswordCredential(form);
+      }
+    } catch (e) { credential = null; }
+    doLogin($('username').value, $('password').value, credential);
+  });
+
+  // ---------- clé d'accès (passkey, sans serveur) ----------
+  // La passkey déverrouille une copie chiffrée des identifiants
+  // gardée dans CE navigateur (passkey.js, secret PRF). Même
+  // appareil / même navigateur uniquement, mot de passe jamais
+  // envoyé, suppression possible ici et sur l'écran de connexion.
+  function refreshPasskeyUi(message, isError) {
+    var has = !!(P && P.hasPasskey());
+    var supported = !!(P && P.supported());
+    $('passkeyLogin').hidden = !has;
+    $('passkeyCreateBtn').hidden = has;
+    $('passkeyCreateBtn').disabled = !supported;
+    $('passkeyRemoveBtn').hidden = !has;
+    var status = $('passkeyStatus');
+    status.className = isError ? 'error' : 'note';
+    status.textContent = message || (!supported
+      ? 'Non disponible dans ce navigateur. Sur iPhone : ' +
+        'Safari à jour (iOS 18 ou plus récent) sur l\'adresse ' +
+        'officielle du site. Ton mot de passe marche toujours.'
+      : has
+        ? 'Une clé d\'accès existe dans ce navigateur : tu ' +
+          'peux te reconnecter avec Face ID, ton empreinte ou ' +
+          'le code de l\'appareil.'
+        : 'Aucune clé d\'accès dans ce navigateur pour le moment.');
+  }
+
+  $('passkeyLoginBtn').addEventListener('click', function () {
+    var btn = $('passkeyLoginBtn'), err = $('loginError'),
+        status = $('loginStatus');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    err.hidden = true;
+    status.hidden = false;
+    status.textContent = 'Déverrouillage avec ta clé d\'accès…';
+    P.unlock().then(function (creds) {
+      $('username').value = '@' + creds.pseudo;
       status.hidden = true;
       btn.disabled = false;
+      return doLogin(creds.pseudo, creds.password, null);
+    }).catch(function (e) {
+      status.hidden = true;
+      btn.disabled = false;
+      err.textContent = e && e.message ? e.message : String(e);
+      err.hidden = false;
     });
+  });
+
+  function removePasskeyUi() {
+    if (!window.confirm('Supprimer la clé d\'accès de ce ' +
+        'navigateur ? La copie chiffrée de tes identifiants ' +
+        'sera effacée ici : il faudra ton mot de passe pour te ' +
+        'reconnecter. La clé elle-même reste dans l\'appli ' +
+        'Mots de passe de ton appareil tant que tu ne l\'y ' +
+        'supprimes pas, mais elle ne pourra plus rien ' +
+        'déverrouiller sur ce site.')) return;
+    P.remove();
+    refreshPasskeyUi('Clé d\'accès supprimée de ce navigateur ✓');
+  }
+  $('passkeyRemoveBtn').addEventListener('click', removePasskeyUi);
+  $('passkeyRemoveLoginBtn').addEventListener('click',
+    removePasskeyUi);
+
+  $('passkeyCreateBtn').addEventListener('click', function () {
+    var btn = $('passkeyCreateBtn');
+    if (btn.disabled) return;
+    if (!currentCredentials) {
+      refreshPasskeyUi('Reconnecte-toi avec ton mot de passe, ' +
+        'puis crée la clé d\'accès.', true);
+      return;
+    }
+    btn.disabled = true;
+    refreshPasskeyUi('Création de la clé d\'accès : valide ' +
+      'avec Face ID, ton empreinte ou le code de l\'appareil. ' +
+      'Une deuxième validation peut être demandée pour ' +
+      'prouver que la clé déverrouille bien la copie locale…');
+    P.create(currentCredentials.pseudo,
+        currentCredentials.password)
+      .then(function () {
+        refreshPasskeyUi('Clé d\'accès créée ✓ La prochaine ' +
+          'fois, « Se connecter avec la clé d\'accès » sur ' +
+          'l\'écran de connexion, dans ce navigateur.');
+      }).catch(function (e) {
+        refreshPasskeyUi(e && e.message ? e.message : String(e),
+          true);
+      }).then(function () { btn.disabled = false; });
   });
 
   // Déconnexion locale (bouton, ou révocation de cet appareil PC
@@ -102,16 +258,34 @@
   // se déconnecter ici ne révoque pas l'appareil.
   function doLogout(message) {
     session = null;
+    currentCredentials = null;
     loaded = {};
     devicesState = null;
     if (revokeTimer) {
       clearInterval(revokeTimer);
       revokeTimer = null;
     }
+    setDrawer(false);
+    showSecuriteHome();
     $('portal').hidden = true;
     $('loginCard').hidden = false;
+    // Le pseudo reste (remplissage automatique), le mot de passe
+    // est effacé du champ à la déconnexion.
+    if (passwordClearTimer) {
+      clearTimeout(passwordClearTimer);
+      passwordClearTimer = null;
+    }
+    if ($('password')) $('password').value = '';
+    try {
+      if (window.history && history.replaceState &&
+          location.hash === '#compte') {
+        history.replaceState(null, '',
+          location.pathname + location.search);
+      }
+    } catch (e) { /* contexte sans historique */ }
     office = {};
     TABS.forEach(function (t) { $('tab-' + t).textContent = ''; });
+    refreshPasskeyUi();
     if (message) {
       var err = $('loginError');
       err.textContent = message;
@@ -148,7 +322,9 @@
     // vérifier qu'il n'a pas été révoqué (déconnexion locale si
     // oui). Sur le web : rien, le navigateur ne s'enregistre pas.
     if (pcDevice) registerPcDevice();
-    return loadTab('galerie');
+    refreshPasskeyUi();
+    selectTab('galerie');
+    return Promise.resolve();
   }
 
   // Relit le registre, fusionne avec l'instantané connu, écrit
@@ -243,10 +419,37 @@
     }).catch(function () { /* réseau : on réessaiera */ });
   }
 
-  // ---------- onglets ----------
-  $('tabs').addEventListener('click', function (ev) {
-    var tab = ev.target.getAttribute('data-tab');
-    if (!tab) return;
+  // ---------- menu hamburger + onglets ----------
+  // Menu ☰ : toutes les applis une par une, puis Sécurité.
+  // Sécurité ouvre une page à deux carrés (Clé d'accès /
+  // Appareils) ; Appareils charge le registre existant.
+  var TAB_TITLES = { galerie: 'Galerie', calendrier: 'Calendrier',
+    contacts: 'Contacts', notes: 'Notes', messages: 'Messages',
+    documents: 'Documents', tableur: 'Tableur',
+    presentations: 'Présentations', store: 'Favoris Store',
+    securite: 'Sécurité', appareils: 'Appareils' };
+
+  function setDrawer(open) {
+    $('drawer').classList.toggle('open', open);
+    $('scrim').hidden = !open;
+    $('menuBtn').setAttribute('aria-expanded',
+      open ? 'true' : 'false');
+  }
+  $('menuBtn').addEventListener('click', function () {
+    setDrawer(!$('drawer').classList.contains('open'));
+  });
+  $('scrim').addEventListener('click', function () {
+    setDrawer(false);
+  });
+
+  function showSecuriteHome() {
+    $('securiteHome').hidden = false;
+    $('securiteCle').hidden = true;
+    $('securiteAppareils').hidden = true;
+    $('sectionTitle').textContent = 'Sécurité';
+  }
+
+  function selectTab(tab) {
     var buttons = $('tabs').querySelectorAll('.tab');
     for (var i = 0; i < buttons.length; i++) {
       buttons[i].classList.toggle('active',
@@ -255,8 +458,41 @@
     TABS.forEach(function (t) {
       $('tab-' + t).hidden = t !== tab;
     });
-    if (!loaded[tab]) loadTab(tab);
+    $('tab-securite').hidden = tab !== 'securite';
+    if (tab === 'securite') showSecuriteHome();
+    else $('sectionTitle').textContent = TAB_TITLES[tab] || tab;
+    setDrawer(false);
+    if (tab !== 'securite' && !loaded[tab]) loadTab(tab);
+  }
+
+  $('tabs').addEventListener('click', function (ev) {
+    var btn = ev.target.closest
+      ? ev.target.closest('[data-tab]') : null;
+    var tab = btn ? btn.getAttribute('data-tab')
+      : ev.target.getAttribute('data-tab');
+    if (!tab) return;
+    selectTab(tab);
   });
+
+  $('squareCle').addEventListener('click', function () {
+    $('securiteHome').hidden = true;
+    $('securiteCle').hidden = false;
+    $('securiteAppareils').hidden = true;
+    $('sectionTitle').textContent = "Clé d'accès";
+    refreshPasskeyUi();
+  });
+  $('squareAppareils').addEventListener('click', function () {
+    $('securiteHome').hidden = true;
+    $('securiteCle').hidden = true;
+    $('securiteAppareils').hidden = false;
+    $('tab-appareils').hidden = false;
+    $('sectionTitle').textContent = 'Appareils';
+    if (!loaded.appareils) loadTab('appareils');
+  });
+  document.querySelectorAll('[data-back="securite"]')
+    .forEach(function (b) {
+      b.addEventListener('click', showSecuriteHome);
+    });
 
   function loadTab(tab) {
     loaded[tab] = true;
@@ -1308,4 +1544,5 @@
     panel.appendChild(add);
     return function collect() { /* diapos déjà dans draft */ };
   }
+  refreshPasskeyUi();
 })();

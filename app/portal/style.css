@@ -137,3 +137,45 @@ border-radius:999px;background:var(--blue);color:#fff;
 font-size:12px;font-weight:700;vertical-align:middle}
 .badge.revokedBadge{background:var(--bg);color:var(--red);
 border:1px solid var(--border)}
+
+/* Clé d'accès */
+.passkeyBtn{width:100%;margin-top:14px}
+.linkBtn{display:block;margin:10px auto 0;padding:6px 10px;
+background:none;border:0;color:var(--muted);font-size:14px;
+text-decoration:underline;cursor:pointer}
+.passkeyCard h3{margin:0 0 4px;font-size:19px}
+.passkeyCard .note{margin:6px 0 0}
+
+/* ===== Refonte Liquid Glass bleu nuit + menu hamburger ===== */
+body{background:radial-gradient(900px 600px at 85% -10%,#1d4e9e55,transparent 60%),radial-gradient(800px 600px at -10% 20%,#123a7a66,transparent 60%),linear-gradient(180deg,#081426,#0a1c3d 45%,#071222);min-height:100vh}
+.card,.gallery figure,.sheetWrap{background:rgba(21,38,74,.55);border:1px solid rgba(150,185,255,.22);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 18px 40px rgba(0,0,0,.35)}
+input,textarea.slideText{background:rgba(8,20,42,.55);border-color:rgba(150,185,255,.25)}
+.btn{background:linear-gradient(180deg,#5ea2ff,#2f7bff);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 24px rgba(47,123,255,.35)}
+.btn.alt{background:rgba(21,38,74,.5);border:1px solid rgba(150,185,255,.3);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.chip,.bubble{background:rgba(21,38,74,.5);border-color:rgba(150,185,255,.22)}
+.topbar{position:sticky;top:12px;z-index:30;display:flex;align-items:center;gap:14px;padding:10px 14px;border-radius:999px;background:rgba(16,32,64,.55);border:1px solid rgba(150,185,255,.28);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 16px 36px rgba(0,0,0,.4);margin:6px 0 18px}
+#menuBtn{width:48px;height:48px;flex:none;border-radius:50%;border:1px solid rgba(150,185,255,.35);background:rgba(35,64,120,.55);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+#menuBtn span{display:block;width:20px;height:2.5px;border-radius:2px;background:#fff}
+.sectionTitle{flex:1;font-size:21px;font-weight:800;letter-spacing:-.02em}
+.topLogo{width:42px;height:42px;border-radius:50%;flex:none}
+#scrim{position:fixed;inset:0;background:rgba(3,8,20,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:40}
+#scrim[hidden]{display:none}
+#drawer{position:fixed;top:0;left:0;bottom:0;width:min(320px,86vw);z-index:50;padding:22px 16px;overflow-y:auto;background:rgba(13,28,58,.72);border-right:1px solid rgba(150,185,255,.28);backdrop-filter:blur(26px) saturate(170%);-webkit-backdrop-filter:blur(26px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),30px 0 60px rgba(0,0,0,.45);transform:translateX(-105%);transition:transform .32s cubic-bezier(.32,.72,.24,1)}
+#drawer.open{transform:translateX(0)}
+#drawer .profile{margin-bottom:16px}
+#drawer .avatar{width:54px;height:54px}
+.tabs{flex-direction:column;flex-wrap:nowrap;gap:6px;margin:0}
+.tab{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 16px;border-radius:16px;border:1px solid transparent;background:transparent;font-size:17px}
+.tab:hover{background:rgba(70,120,210,.18)}
+.tab.active{background:rgba(76,141,255,.28);border-color:rgba(150,185,255,.4);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.tabIco{width:26px;text-align:center;flex:none}
+.drawerSep{height:1px;background:rgba(150,185,255,.25);margin:10px 6px}
+.logoutBtn{width:100%;margin-top:18px}
+.securiteGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}
+.square{aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px;border-radius:28px;border:1px solid rgba(150,185,255,.3);background:rgba(21,38,74,.55);color:var(--text);cursor:pointer;backdrop-filter:blur(20px) saturate(165%);-webkit-backdrop-filter:blur(20px) saturate(165%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 18px 40px rgba(0,0,0,.35);font-family:inherit}
+.square:active{transform:scale(.98)}
+.squareIco{font-size:44px;line-height:1}
+.squareTitle{font-size:21px;font-weight:800}
+.squareSub{font-size:13px;color:var(--muted);text-align:center}
+.backBtn{background:none;border:0;color:var(--blue);font-size:17px;font-weight:700;cursor:pointer;padding:8px 2px;font-family:inherit}
+@media (prefers-reduced-motion:reduce){#drawer{transition:none}}

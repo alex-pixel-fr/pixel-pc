@@ -12,7 +12,7 @@
 // Le mot de passe n'est ni stocké ni vu par ce processus :
 // il reste dans la page, comme sur le web.
 'use strict';
-const { app, BrowserWindow, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, session, dialog } = require('electron');
 const os = require('os');
 const path = require('path');
 const deviceStore = require('./device-store');
@@ -67,16 +67,24 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true
+      sandbox: true,
+      nodeIntegrationInSubFrames: true
     }
   });
-  win.loadFile(path.join(__dirname, 'app', 'portal', 'index.html'));
+  win.loadFile(path.join(__dirname, 'app', 'shell.html'));
 
   // Les liens externes (Pixel Services, Pixel Messages…) ouvrent
   // le navigateur du PC ; la fenêtre reste sur le portail local.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
+  });
+  win.webContents.on('will-frame-navigate', (event) => {
+    const url = event.url || '';
+    if (url && !url.startsWith('file://') && !url.startsWith('about:')) {
+      event.preventDefault();
+      if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+    }
   });
   win.webContents.on('will-navigate', (event, url) => {
     if (!url.startsWith('file://')) {
@@ -98,7 +106,23 @@ if (!app.requestSingleInstanceLock()) {
       win.focus();
     }
   });
-  app.whenReady().then(createWindow);
+  app.whenReady().then(() => {
+    // Micro (appels Messages) + notifications, uniquement pour nos pages locales.
+    session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => {
+      const local = wc.getURL().startsWith('file://');
+      cb(local && ['media','notifications','microphone','camera'].includes(permission));
+    });
+    session.defaultSession.setPermissionCheckHandler((wc, permission) =>
+      !!wc && wc.getURL().startsWith('file://') &&
+      ['media','notifications','microphone','camera'].includes(permission));
+    // Téléchargements (photos/fichiers exportés) : boîte Enregistrer sous.
+    session.defaultSession.on('will-download', (event, item) => {
+      const target = dialog.showSaveDialogSync({
+        defaultPath: path.join(app.getPath('downloads'), item.getFilename())});
+      if (target) item.setSavePath(target); else item.cancel();
+    });
+    createWindow();
+  });
   app.on('window-all-closed', () => app.quit());
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

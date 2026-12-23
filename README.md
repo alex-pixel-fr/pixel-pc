@@ -1,5 +1,15 @@
 # Mon Pixel — appli PC Windows
 
+**Version 2.0** : deux onglets en haut de la fenêtre —
+**Mes données** (tout le compte Pixel : galerie, calendrier,
+contacts, notes, Documents/Tableur/Présentations **modifiables**,
+favoris Store, Sécurité clé d'accès + appareils) et
+**Messages** (le vrai Pixel Messages complet : discussions,
+envoi de messages/photos/vocaux, amis, stories et appels audio
+avec le micro du PC). Connexion Messages avec le même @ et le
+mot de passe du compte Pixel (ou le mot de passe Messages pour
+un compte Messages seul).
+
 Le portail du compte Pixel (le même que
 <https://alex-pixel-fr.github.io/pixel-compte/>) en application
 de bureau Windows : galerie, calendrier, contacts, notes,
@@ -19,13 +29,12 @@ reconnecter normalement avec ton mot de passe.
 
 ## Installer (Windows 10/11, 64 bits)
 
-1. Va dans l'onglet **Actions** du dépôt GitHub, ouvre le
-   dernier run « Build Windows (Mon Pixel) » réussi, télécharge
-   l'artifact **MonPixel-Windows** et dézippe-le. Il contient
-   deux fichiers :
-   - `MonPixel-Setup-1.0.0.exe` : l'installateur (raccourcis
+1. Va dans **Releases** du dépôt GitHub et télécharge
+   directement le .exe voulu (ou l'artifact **MonPixel-Windows**
+   du dernier run Actions réussi, à dézipper) :
+   - `MonPixel-Setup-2.0.0.exe` : l'installateur (raccourcis
      bureau et menu Démarrer, désinstallation classique).
-   - `MonPixel-Portable-1.0.0.exe` : la version portable, à
+   - `MonPixel-Portable-2.0.0.exe` : la version portable, à
      lancer telle quelle sans installer (clé USB, etc.).
 2. Lance celui que tu veux.
 3. **Windows SmartScreen va afficher un avertissement**

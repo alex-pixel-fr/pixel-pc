@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">
+<title>Mon Pixel</title><link rel="stylesheet" href="shell.css"></head>
+<body>
+<header id="bar">
+ <div id="brand"><img src="portal/logo.png" alt=""><div><strong>Mon Pixel</strong><span>PC Windows</span></div></div>
+ <nav>
+  <button id="tabData" class="tab active" type="button">Mes données</button>
+  <button id="tabMessages" class="tab" type="button">Messages</button>
+ </nav>
+ <div id="hint">Données, fichiers modifiables et Messages</div>
+</header>
+<main>
+ <iframe id="frameData" title="Mes données Pixel" src="portal/index.html"></iframe>
+ <iframe id="frameMessages" title="Pixel Messages" src="messages/index.html" class="hidden" allow="microphone; camera; autoplay"></iframe>
+</main>
+<script src="shell.js"></script></body></html>

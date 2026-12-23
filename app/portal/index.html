@@ -16,31 +16,60 @@
     <p class="sub">Ta galerie, ton calendrier, tes notes, tes messages
     et tes favoris, au même endroit — tes documents, tableurs et
     présentations modifiables ici, et tes appareils connectés
-    gérables dans l'onglet Appareils. Tout est chiffré et déchiffré
+    gérables dans Sécurité. Tout est chiffré et déchiffré
     dans ton navigateur : ton mot de passe ne quitte jamais cette
     page.</p>
   </header>
 
   <section id="loginCard" class="card login">
     <h2>Se connecter</h2>
-    <form id="loginForm">
-      <label for="pseudo">Pseudo</label>
-      <input id="pseudo" type="text" autocomplete="username"
-             placeholder="@tonpseudo" autocapitalize="none"
-             autocorrect="off" spellcheck="false" required>
-      <label for="code">Mot de passe du compte Pixel</label>
-      <input id="code" type="password" autocomplete="current-password"
-             placeholder="Celui de Pixel Services" required>
+    <!-- Formulaire de connexion sémantique : Safari et le
+         gestionnaire de mots de passe de l'iPhone reconnaissent
+         le pseudo (username) et le mot de passe
+         (current-password) et peuvent proposer de les enregistrer
+         après une connexion réussie. La soumission reste locale :
+         app.js intercepte l'événement submit (preventDefault),
+         le mot de passe n'est jamais envoyé au serveur du site. -->
+    <form id="loginForm" method="post" action="./" autocomplete="on"
+          onsubmit="return false">
+      <label for="username">Pseudo</label>
+      <input id="username" name="username" type="text"
+             autocomplete="username" placeholder="@tonpseudo"
+             autocapitalize="none" autocorrect="off"
+             spellcheck="false" enterkeyhint="next" required>
+      <label for="password">Mot de passe du compte Pixel</label>
+      <input id="password" name="password" type="password"
+             autocomplete="current-password"
+             placeholder="Celui de Pixel Services"
+             enterkeyhint="go" required>
       <button id="loginBtn" type="submit" class="btn">
         Se connecter</button>
       <p id="loginError" class="error" hidden></p>
+      <div id="passkeyLogin" hidden>
+        <button id="passkeyLoginBtn" type="button" class="btn alt passkeyBtn">
+          Se connecter avec la clé d'accès</button>
+        <button id="passkeyRemoveLoginBtn" type="button" class="linkBtn">
+          Supprimer la clé d'accès de ce navigateur</button>
+      </div>
       <p id="loginStatus" class="note" hidden></p>
     </form>
+    <p class="note">Clé d'accès : après une connexion avec ton
+    mot de passe, tu peux créer une clé d'accès pour te
+    reconnecter avec Face ID, ton empreinte ou le code de
+    l'appareil. Elle ne marche que sur cet appareil et dans ce
+    navigateur : une copie chiffrée de tes identifiants y est
+    gardée, illisible sans la clé d'accès, et ton mot de passe
+    n'est jamais envoyé nulle part. Supprimable à tout moment.</p>
+    <p class="note">Après une connexion réussie, ton navigateur
+    peut te proposer d'enregistrer ton pseudo et ton mot de passe
+    dans son gestionnaire de mots de passe (sur iPhone, l'appli
+    Mots de passe) pour les remplir automatiquement la prochaine
+    fois. C'est ton navigateur qui les garde, pas cette page.</p>
     <p class="note">Documents, Tableur et Présentations sont
     modifiables ici et se synchronisent sur ton téléphone (en cas de
     modification des deux côtés, la dernière enregistrée gagne).
-    L'onglet Appareils liste les appareils connectés à ton compte
-    et permet de les déconnecter. Les autres onglets sont en
+    Dans le menu ☰, Sécurité regroupe ta clé d'accès et tes
+    appareils connectés (déconnectables). Les applis sont en
     lecture seule : leurs modifications se font dans les applis
     sur ton téléphone, puis se synchronisent.</p>
     <p class="note">Compte 100 % local sur ton téléphone ? Il n'existe
@@ -50,38 +79,41 @@
   </section>
 
   <section id="portal" hidden>
-    <div class="card profile">
-      <img id="avatar" class="avatar" alt="" hidden>
-      <div id="avatarLetter" class="avatar letter"></div>
-      <div class="profileText">
-        <div id="profileName" class="profileName"></div>
-        <div id="profilePseudo" class="note"></div>
-      </div>
-      <button id="logoutBtn" class="btn alt" type="button">
-        Se déconnecter</button>
+    <div class="topbar">
+      <button id="menuBtn" type="button" aria-label="Ouvrir le menu"
+        aria-expanded="false" aria-controls="drawer">
+        <span></span><span></span><span></span>
+      </button>
+      <div id="sectionTitle" class="sectionTitle">Galerie</div>
+      <img class="topLogo" src="logo.png" alt="">
     </div>
 
-    <nav class="tabs" id="tabs">
-      <button type="button" data-tab="galerie" class="tab active">
-        Galerie</button>
-      <button type="button" data-tab="calendrier" class="tab">
-        Calendrier</button>
-      <button type="button" data-tab="contacts" class="tab">
-        Contacts</button>
-      <button type="button" data-tab="notes" class="tab">Notes</button>
-      <button type="button" data-tab="messages" class="tab">
-        Messages</button>
-      <button type="button" data-tab="documents" class="tab">
-        Documents</button>
-      <button type="button" data-tab="tableur" class="tab">
-        Tableur</button>
-      <button type="button" data-tab="presentations" class="tab">
-        Présentations</button>
-      <button type="button" data-tab="store" class="tab">
-        Favoris Store</button>
-      <button type="button" data-tab="appareils" class="tab">
-        Appareils</button>
-    </nav>
+    <div id="scrim" hidden></div>
+    <aside id="drawer" aria-label="Menu">
+      <div class="profile">
+        <img id="avatar" class="avatar" alt="" hidden>
+        <div id="avatarLetter" class="avatar letter"></div>
+        <div class="profileText">
+          <div id="profileName" class="profileName"></div>
+          <div id="profilePseudo" class="note"></div>
+        </div>
+      </div>
+      <nav class="tabs" id="tabs">
+        <button type="button" data-tab="galerie" class="tab active"><span class="tabIco">🖼</span>Galerie</button>
+        <button type="button" data-tab="calendrier" class="tab"><span class="tabIco">📅</span>Calendrier</button>
+        <button type="button" data-tab="contacts" class="tab"><span class="tabIco">👤</span>Contacts</button>
+        <button type="button" data-tab="notes" class="tab"><span class="tabIco">📝</span>Notes</button>
+        <button type="button" data-tab="messages" class="tab"><span class="tabIco">💬</span>Messages</button>
+        <button type="button" data-tab="documents" class="tab"><span class="tabIco">📄</span>Documents</button>
+        <button type="button" data-tab="tableur" class="tab"><span class="tabIco">📊</span>Tableur</button>
+        <button type="button" data-tab="presentations" class="tab"><span class="tabIco">📽</span>Présentations</button>
+        <button type="button" data-tab="store" class="tab"><span class="tabIco">⭐</span>Favoris Store</button>
+        <div class="drawerSep"></div>
+        <button type="button" data-tab="securite" class="tab"><span class="tabIco">🛡</span>Sécurité</button>
+      </nav>
+      <button id="logoutBtn" class="btn alt logoutBtn" type="button">
+        Se déconnecter</button>
+    </aside>
 
     <div id="tab-galerie" class="panel"></div>
     <div id="tab-calendrier" class="panel" hidden></div>
@@ -92,14 +124,57 @@
     <div id="tab-tableur" class="panel" hidden></div>
     <div id="tab-presentations" class="panel" hidden></div>
     <div id="tab-store" class="panel" hidden></div>
-    <div id="tab-appareils" class="panel" hidden></div>
+
+    <div id="tab-securite" class="panel" hidden>
+      <div id="securiteHome" class="securiteGrid">
+        <button type="button" id="squareCle" class="square">
+          <span class="squareIco">🔑</span>
+          <span class="squareTitle">Clé d'accès</span>
+          <span class="squareSub">Face ID, empreinte ou code</span>
+        </button>
+        <button type="button" id="squareAppareils" class="square">
+          <span class="squareIco">📱</span>
+          <span class="squareTitle">Appareils</span>
+          <span class="squareSub">Appareils connectés au compte</span>
+        </button>
+      </div>
+
+      <div id="securiteCle" hidden>
+        <button type="button" class="backBtn" data-back="securite">‹ Sécurité</button>
+        <div class="card passkeyCard">
+          <h3>Clé d'accès</h3>
+          <p id="passkeyStatus" class="note"></p>
+          <div class="officeBar">
+            <button id="passkeyCreateBtn" type="button" class="btn">
+              Créer une clé d'accès</button>
+            <button id="passkeyRemoveBtn" type="button"
+              class="btn alt danger" hidden>
+              Supprimer la clé d'accès</button>
+          </div>
+          <p class="note">Pour te reconnecter plus facilement sur
+          cet appareil et dans ce navigateur, avec Face ID, ton
+          empreinte ou le code de l'appareil. Une copie chiffrée de
+          tes identifiants est gardée dans ce navigateur, illisible
+          sans la clé d'accès ; ton mot de passe n'est jamais
+          envoyé. Sur un autre appareil ou navigateur, il faudra te
+          connecter avec ton mot de passe et y créer une autre clé.</p>
+        </div>
+      </div>
+
+      <div id="securiteAppareils" hidden>
+        <button type="button" class="backBtn" data-back="securite">‹ Sécurité</button>
+        <div id="tab-appareils" class="panel"></div>
+      </div>
+    </div>
   </section>
 
   <footer>
     <p>Déconnecté de Google. Tes données restent chiffrées sur le
     serveur de synchronisation ; cette page les déchiffre et les
-    rechiffre chez toi, avec ton mot de passe, qu'elle n'envoie ni
-    ne stocke nulle part.</p>
+    rechiffre chez toi, avec ton mot de passe, qu'elle n'envoie
+    jamais. Si tu crées une clé d'accès, une copie chiffrée de
+    tes identifiants reste dans ce navigateur, illisible sans
+    Face ID, ton empreinte ou le code de l'appareil.</p>
     <p><a href="https://is.gd/pixel_services">Pixel Services</a> ·
        <a href="https://is.gd/pixel_messages">Pixel Messages</a></p>
   </footer>
@@ -114,6 +189,7 @@
 <script src="crypto.js"></script>
 <script src="office.js"></script>
 <script src="devices.js"></script>
+<script src="passkey.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
